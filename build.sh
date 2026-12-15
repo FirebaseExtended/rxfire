@@ -16,6 +16,7 @@ fi;
 
 npm --no-git-tag-version --allow-same-version -f version $OVERRIDE_VERSION
 
-yarn build &&
-    echo "npm publish . --tag $NPM_TAG" > ./dist/publish.sh &&
-    chmod +x ./dist/publish.sh
+yarn build
+if [ -n "${GITHUB_OUTPUT:-}" ]; then
+    echo "npm_tag=${NPM_TAG}" >> "${GITHUB_OUTPUT}"
+fi
