@@ -13,19 +13,24 @@ on:
     types:
       - published
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     name: Build
+    outputs:
+      npm_tag: ${{ steps.yarn-pack-dir.outputs.npm_tag }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Setup node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '20'
       - name: node_modules cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         id: node_modules_cache
         with:
           path: ./node_modules
@@ -35,7 +40,7 @@ jobs:
             ${{ runner.os }}-20-
       - name: Yarn offline cache
         if: steps.node_modules_cache.outputs.cache-hit != 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.npm-packages-offline-cache
           key: yarn-offline-${{ hashFiles('**/yarn.lock') }}
@@ -50,7 +55,7 @@ jobs:
         id: yarn-pack-dir
         run: ./build.sh
       - name: 'Upload Artifact'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: rxfire-${{ github.run_id }}
           path: dist
@@ -68,9 +73,9 @@ jobs:
     name: Test firebase@${{ matrix.firebase }} rxjs@${{ matrix.rxjs }} on Node.js ${{ matrix.node }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Setup node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ matrix.node }}
           check-latest: true
@@ -81,7 +86,7 @@ jobs:
           java-version: '21'
       - name: node_modules cache
         id: node_modules_cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ./node_modules
           key: ${{ runner.os }}-${{ matrix.node }}-${{ matrix.firebase }}-${{ matrix.rxjs }}-node_modules-${{ hashFiles('yarn.lock') }}
@@ -90,7 +95,7 @@ jobs:
             ${{ runner.os }}-${{ matrix.node }}-
       - name: test/functions node_modules cache
         id: functions_node_modules_cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ./test/functions/node_modules
           key: ${{ runner.os }}-${{ matrix.node }}-functions_node_modules-${{ hashFiles('test/functions/yarn.lock') }}
@@ -98,7 +103,7 @@ jobs:
             ${{ runner.os }}-${{ matrix.node }}-functions_node_modules-
       - name: Yarn offline cache
         if: steps.node_modules_cache.outputs.cache-hit != 'true' || steps.functions_node_modules_cache.outputs.cache-hit != 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.npm-packages-offline-cache
           key: yarn-offline-${{ hashFiles('**/yarn.lock') }}
@@ -116,12 +121,12 @@ jobs:
           cd test/functions
           yarn install --frozen-lockfile --prefer-offline
       - name: Firebase emulator cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/firebase/emulators
           key: firebase_emulators
       - name: 'Download Artifacts'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
       - name: Run tests
         run: |
           mv rxfire-${{ github.run_id }} dist
@@ -132,15 +137,15 @@ jobs:
     name: Lint
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Setup node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "20"
           check-latest: true
       - name: node_modules cache
         id: node_modules_cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ./node_modules
           key: ${{ runner.os }}-20-11-7-node_modules-${{ hashFiles('yarn.lock') }}
@@ -149,7 +154,7 @@ jobs:
             ${{ runner.os }}-20-
       - name: Yarn offline cache
         if: steps.node_modules_cache.outputs.cache-hit != 'true' || steps.functions_node_modules_cache.outputs.cache-hit != 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.npm-packages-offline-cache
           key: yarn-offline-${{ hashFiles('**/yarn.lock') }}
@@ -167,19 +172,154 @@ jobs:
     runs-on: ubuntu-latest
     name: Publish (NPM)
     needs: ['build', 'test']
-    if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'release' }}
+    if: ${{ github.repository == 'FirebaseExtended/rxfire' && (github.ref == 'refs/heads/main' || github.event_name == 'release') }}
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: npm-publish
+      cancel-in-progress: false
     steps:
       - name: Setup node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '20'
-          registry-url: 'https://wombat-dressing-room.appspot.com'
       - name: 'Download Artifacts'
-        uses: actions/download-artifact@v4
-      - name: Publish
-        run: |
-          cd ./rxfire-${{ github.run_id }}
-          chmod +x publish.sh
-          ./publish.sh
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - name: Pack and verify artifact BEFORE GCP auth
+        id: pack
+        shell: bash
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          RUN_ID: ${{ github.run_id }}
+          DIST_TAG: ${{ needs.build.outputs.npm_tag }}
+        run: |
+          set -euo pipefail
+          umask 077
+
+          artifact_dir="./rxfire-${RUN_ID}"
+          if [ ! -f "${artifact_dir}/package.json" ]; then
+            echo "ERROR: ${artifact_dir}/package.json not found" >&2
+            exit 1
+          fi
+
+          if [[ ! "${DIST_TAG}" =~ ^(latest|next|canary)$ ]]; then
+            echo "ERROR: unexpected npm dist-tag '${DIST_TAG}'" >&2
+            exit 1
+          fi
+
+          pkg_name="$(node -p "require('${artifact_dir}/package.json').name")"
+          pkg_ver="$(node -p "require('${artifact_dir}/package.json').version")"
+          if [ "${pkg_name}" != "rxfire" ] || [ -z "${pkg_ver}" ]; then
+            echo "ERROR: invalid package metadata (name=${pkg_name}, version=${pkg_ver})" >&2
+            exit 1
+          fi
+
+          pack_dir="${RUNNER_TEMP}/npm-pack"
+          rm -rf "${pack_dir}"
+          mkdir -p "${pack_dir}"
+          tarball="${pack_dir}/$(npm pack "${artifact_dir}" --pack-destination "${pack_dir}" | tail -n 1)"
+          if [ ! -f "${tarball}" ]; then
+            echo "ERROR: packed tarball not found at ${tarball}" >&2
+            exit 1
+          fi
+
+          tar_entries="$(tar -tzf "${tarball}")"
+          if printf '%s\n' "${tar_entries}" | grep -Eq '(^|/)(gha-creds-[^/]*\.json|\.npmrc|manifest\.json)$'; then
+            echo "ERROR: sensitive file detected inside tarball ${tarball}" >&2
+            exit 1
+          fi
+
+          echo "pkg_name=${pkg_name}" >> "${GITHUB_OUTPUT}"
+          echo "pkg_ver=${pkg_ver}" >> "${GITHUB_OUTPUT}"
+          echo "dist_tag=${DIST_TAG}" >> "${GITHUB_OUTPUT}"
+          echo "tarball=${tarball}" >> "${GITHUB_OUTPUT}"
+      - name: Authenticate to OSS Exit Gate via WIF
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: projects/305452601764/locations/global/workloadIdentityPools/builders/providers/github
+      - name: Set up gcloud CLI
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Publish to OSS Exit Gate Artifact Registry and upload manifest
+        shell: bash
+        env:
+          PKG_NAME: ${{ steps.pack.outputs.pkg_name }}
+          PKG_VER: ${{ steps.pack.outputs.pkg_ver }}
+          DIST_TAG: ${{ steps.pack.outputs.dist_tag }}
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          AR_PROJECT: oss-exit-gate-prod
+          AR_LOCATION: us
+          AR_REPO: rxfire--npm
+          MANIFEST_BUCKET: gs://oss-exit-gate-prod-projects-bucket/rxfire/npm/manifests
+        run: |
+          set -euo pipefail
+          umask 077
+          npmrc_path="${RUNNER_TEMP}/exit-gate-${RUN_ID}-${RUN_ATTEMPT}.npmrc"
+          manifest_path="${RUNNER_TEMP}/manifest-${RUN_ID}-${RUN_ATTEMPT}.json"
+          trap 'rm -f "${npmrc_path}" "${manifest_path}" "${TARBALL}"' EXIT
+
+          existing_pkg="$(gcloud artifacts packages list \
+            --project="${AR_PROJECT}" \
+            --location="${AR_LOCATION}" \
+            --repository="${AR_REPO}" \
+            --format=json | jq -r --arg pkg "${PKG_NAME}" \
+              '.[] | select(.name == $pkg or (.name | endswith("/packages/" + $pkg)) or (.name | endswith("/packages/" + ($pkg | @uri)))) | .name' | head -n 1)"
+          if [ -n "${existing_pkg}" ]; then
+            existing_ver="$(gcloud artifacts versions list \
+              --project="${AR_PROJECT}" \
+              --location="${AR_LOCATION}" \
+              --repository="${AR_REPO}" \
+              --package="${PKG_NAME}" \
+              --format=json | jq -r --arg ver "${PKG_VER}" \
+                '.[] | select(.name == $ver or (.name | endswith("/versions/" + $ver)) or (.name | endswith("/versions/" + ($ver | @uri)))) | .name' | head -n 1)"
+            if [ -n "${existing_ver}" ]; then
+              gcloud artifacts versions delete "${PKG_VER}" \
+                --project="${AR_PROJECT}" \
+                --location="${AR_LOCATION}" \
+                --repository="${AR_REPO}" \
+                --package="${PKG_NAME}" \
+                --delete-tags \
+                --quiet
+            fi
+          fi
+
+          ACCESS_TOKEN="$(gcloud auth print-access-token)"
+          if [ -z "${ACCESS_TOKEN}" ]; then
+            echo "ERROR: failed to obtain OAuth access token" >&2
+            exit 1
+          fi
+          echo "::add-mask::${ACCESS_TOKEN}"
+
+          cat <<NPMRC > "${npmrc_path}"
+          //us-npm.pkg.dev/${AR_PROJECT}/${AR_REPO}/:_authToken=${ACCESS_TOKEN}
+          always-auth=true
+          NPMRC
+
+          NPM_CONFIG_USERCONFIG="${npmrc_path}" npm publish "${TARBALL}" \
+            --registry="https://us-npm.pkg.dev/${AR_PROJECT}/${AR_REPO}/" \
+            --tag="${DIST_TAG}" \
+            --access=public
+
+          jq -n \
+            --arg pkg "${PKG_NAME}" \
+            --arg ver "${PKG_VER}" \
+            --arg tag "${DIST_TAG}" '{
+              publish_all: false,
+              publishing_groups: [
+                {
+                  packages: [
+                    { name: $pkg, version: $ver }
+                  ]
+                }
+              ],
+              registry_config: {
+                npm: {
+                  tags: [$tag]
+                }
+              }
+            }' > "${manifest_path}"
+
+          manifest_dest="${MANIFEST_BUCKET}/manifest-${RUN_ID}-${RUN_ATTEMPT}.json"
+          gcloud storage cp --if-generation-match=0 "${manifest_path}" "${manifest_dest}"
+          echo "Uploaded OSS Exit Gate release manifest for ${PKG_NAME}@${PKG_VER} (tag: ${DIST_TAG})."
