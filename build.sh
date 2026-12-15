@@ -16,7 +16,7 @@ fi;
 
 npm --no-git-tag-version --allow-same-version -f version $OVERRIDE_VERSION
 
-yarn build
+yarn build || exit $?
 if [ -n "${GITHUB_OUTPUT:-}" ]; then
     echo "npm_tag=${NPM_TAG}" >> "${GITHUB_OUTPUT}"
 fi
